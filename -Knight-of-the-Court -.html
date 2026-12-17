@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics Adventure - Fullscreen Laptop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700;800&display=swap');
+
+        :root {
+            --game-width: 1650px; 
+            --game-height: 930px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        .game-container {
+            width: var(--game-width);
+            height: var(--game-height);
+            position: relative;
+            background: #000;
+            overflow: hidden;
+            transform-origin: center;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Music Controls Styling */
+        .music-controls {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            z-index: 300;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        .music-controls:hover {
+            background: rgba(0, 0, 0, 0.8);
+            border-color: #3b82f6;
+        }
+
+        #volumeSlider {
+            width: 0;
+            opacity: 0;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .music-controls:hover #volumeSlider {
+            width: 100px;
+            opacity: 1;
+        }
+
+        .speaker-icon, .fullscreen-icon {
+            cursor: pointer;
+            font-size: 1.5rem;
+            width: 30px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .speaker-icon:hover, .fullscreen-icon:hover {
+            transform: scale(1.1);
+            color: #3b82f6;
+        }
+
+        /* Splash Screen */
+        #splashScreen {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            background-color: #000;
+            transition: opacity 1s ease-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .bg-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover; 
+            z-index: -1;
+        }
+
+        /* Loading Bar */
+        .loader-wrapper {
+            position: absolute;
+            bottom: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            z-index: 101;
+        }
+
+        .loader-container {
+            width: 100%;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(12px);
+            position: relative;
+            overflow: visible;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #60a5fa, #fbbf24);
+            border-radius: 30px;
+            transition: width 2.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .ball-icon {
+            position: absolute;
+            right: -45px; 
+            top: -75px;
+            width: 90px;
+            height: 90px;
+            animation: spinBall 0.8s linear infinite;
+        }
+
+        @keyframes spinBall {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Screens Logic */
+        .screen {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease-in-out;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .show-screen {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+
+        /* Main Menu Styling */
+        #mainMenu {
+            z-index: 10;
+            justify-content: flex-end; 
+            padding-bottom: 120px;   /* dinaikkan dari 80px */
+            align-items: center;
+        }
+
+        .menu-content {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            width: 500px;
+        }
+
+        .glass-btn {
+            background: rgba(143, 0, 225, 0.4);
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 225, 0.8);
+            padding: 1.2rem;
+            border-radius: 20px;
+            color: white;
+            font-size: 1.8rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .glass-btn:hover {
+            background: #B21807;
+            transform: scale(1.05);
+            box-shadow: 0 15px 40px rgba(178, 24, 7, 0.5);
+            border-color: #fff;
+        }
+
+        /* Lesson Page Styling */
+        #lessonPage {
+            z-index: 20;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 50px;
+            left: 50px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid white;
+            color: white;
+            padding: 18px 35px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: 0.3s;
+            z-index: 60;
+        }
+
+        .back-btn:hover {
+            background: white;
+            color: black;
+            transform: translateX(-5px);
+        }
+
+        .tablets-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+            width: 90%;
+        }
+
+        .tablet-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 80px;
+            width: 100%;
+        }
+
+        .tablet {
+            flex: 1;
+            max-width: 600px;
+            aspect-ratio: 16 / 10;
+            border-radius: 45px;
+            padding: 15px;
+            position: relative;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.8);
+            cursor: pointer;
+            transition: transform 0.4s ease;
+        }
+
+        .tablet:hover { transform: translateY(-15px) scale(1.02); }
+
+        .tablet-red { background: linear-gradient(145deg, #a50000, #5a0000); border: 5px solid #7a0000; }
+        .tablet-blue { background: linear-gradient(145deg, #004488, #002244); border: 5px solid #003366; }
+
+        .tablet-screen {
+            width: 100%; height: 100%;
+            background: #080808;
+            border-radius: 32px;
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            position: relative;
+            border: 2px solid #000;
+        }
+
+        .tablet-camera {
+            position: absolute; top: 50%; left: 8px;
+            transform: translateY(-50%);
+            width: 8px; height: 8px;
+            background: #222; border-radius: 50%;
+        }
+
+        /* --- IFRAME OVERLAY STYLING --- */
+        #iframeOverlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 200;
+            display: none; 
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px;
+        }
+
+        #iframeOverlay.active {
+            display: flex;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .iframe-container-outer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .iframe-wrapper {
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 50px rgba(59, 130, 246, 0.3);
+            z-index: 1;
+        }
+
+        #contentIframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .close-iframe-btn {
+            position: absolute;
+            top: -20px;
+            left: -20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid white;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            z-index: 999;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .close-iframe-btn:hover {
+            background: white;
+            color: black;
+            transform: scale(1.05);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Music Audio -->
+    <audio id="bgMusic" loop>
+        <source src="https://adjierexatahara.github.io/Night-Runway/audio/Night-Runway.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="game-container" id="container">
+        
+        <!-- SETTINGS UI (MUSIC & FULLSCREEN) -->
+        <div class="music-controls">
+            <!-- Fullscreen Button -->
+            <div id="fullscreenToggle" class="fullscreen-icon" onclick="toggleFullScreen()">
+                <i class="fas fa-expand" id="fsIcon"></i>
+            </div>
+            <!-- Separator line -->
+            <div class="w-[1px] h-6 bg-white/20"></div>
+            <!-- Music Volume Controls -->
+            <div id="musicToggle" class="speaker-icon" onclick="toggleMusic()">
+                <i class="fas fa-volume-mute" id="musicIcon"></i>
+            </div>
+            <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.5">
+        </div>
+
+        <!-- LOADING SCREEN -->
+        <div id="splashScreen" class="screen show-screen">
+            <img src="https://lh3.googleusercontent.com/d/1mkWMN5cEiSaqz1kllOR1y7LeE4T1tywf" alt="Splash" class="bg-img">
+            <div class="loader-wrapper" id="loaderWrapper">
+                <div class="loader-container">
+                    <div class="progress-bar" id="progressBar">
+                        <div class="ball-icon">
+                            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="50" cy="50" r="48" fill="#fff" stroke="#333" stroke-width="2"/>
+                                <path d="M50 2 A48 48 0 0 1 98 50 L50 50 Z" fill="#3b82f6"/>
+                                <path d="M50 98 A48 48 0 0 1 2 50 L50 50 Z" fill="#fbbf24"/>
+                                <path d="M10 40 Q50 60 90 40" fill="none" stroke="#333" stroke-width="2"/>
+                                <path d="M10 60 Q50 40 90 60" fill="none" stroke="#333" stroke-width="2"/>
+                                <path d="M40 10 Q60 50 40 90" fill="none" stroke="#333" stroke-width="2"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-white text-center mt-4 font-bold tracking-widest text-xl">LOADING ASSETS...</p>
+            </div>
+        </div>
+
+        <!-- MAIN MENU -->
+        <div id="mainMenu" class="screen">
+            <img src="https://lh3.googleusercontent.com/d/1ArsoAFyIHFNRFUmfVTTF04w6p_Wf5gcb" alt="Menu BG" class="bg-img">
+            <div class="menu-content">
+                <button class="glass-btn" onclick="openIframe('https://adjierexatahara.github.io/Gameplay-KOTC/')"><i class="fas fa-play"></i> Mulai Bermain</button>
+                <button class="glass-btn" onclick="navigateTo('lessonPage')"><i class="fas fa-graduation-cap"></i> Sumber Bacaan</button>
+                <button class="glass-btn" onclick="openIframe('https://adjierexatahara.github.io/Panduan-Bermain-KOTC/')"><i class="fas fa-info-circle"></i> Panduan Bermain</button>
+            </div>
+        </div>
+
+        <!-- LESSON PAGE -->
+        <div id="lessonPage" class="screen">
+            <img src="https://lh3.googleusercontent.com/d/1mTW6_kBklfCeHUPYppS6QNmi5CHytOnu" alt="Lesson BG" class="bg-img">
+            <button class="back-btn" onclick="navigateTo('mainMenu')">
+                <i class="fas fa-arrow-left"></i> KEMBALI KE MENU
+            </button>
+            
+            <div class="tablets-container">
+                <div class="tablet-row">
+                    <!-- Momentum Tablet -->
+                    <div class="tablet tablet-red" onclick="openIframe('https://adjierexatahara.github.io/Knight-of-The-Court-Momentum/')">
+                        <div class="tablet-camera"></div>
+                        <div class="tablet-screen">
+                            <i class="fas fa-volleyball text-red-900/30 text-[12rem] absolute"></i>
+                            <h3 class="text-white text-6xl font-black z-10 shadow-lg">MOMENTUM</h3>
+                        </div>
+                    </div>
+
+                    <!-- Impuls Tablet -->
+                    <div class="tablet tablet-blue" onclick="openIframe('https://adjierexatahara.github.io/Knight-of-The-Court-Impuls/')">
+                        <div class="tablet-camera"></div>
+                        <div class="tablet-screen">
+                            <i class="fas fa-volleyball text-blue-900/30 text-[12rem] absolute"></i>
+                            <h3 class="text-white text-6xl font-black z-10 shadow-lg">IMPULS</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suggestion Note -->
+                <div class="bg-black/60 backdrop-blur-md border-2 border-white/30 p-6 rounded-3xl max-w-4xl text-center">
+                    <p class="text-white text-2xl font-bold">
+                        <i class="fas fa-lightbulb text-yellow-400 mr-3"></i>
+                        Disarankan untuk mempelajari materi <span class="text-red-500">Momentum</span> terlebih dahulu sebelum mempelajari materi <span class="text-blue-400">Impuls</span>.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- IFRAME OVERLAY LAYER -->
+        <div id="iframeOverlay">
+            <div class="iframe-container-outer">
+                <button class="close-iframe-btn" onclick="closeIframe()">
+                    <i class="fas fa-arrow-left"></i> KEMBALI KE MENU
+                </button>
+                <div class="iframe-wrapper">
+                    <iframe id="contentIframe" src=""></iframe>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // MUSIC LOGIC
+        const bgMusic = document.getElementById('bgMusic');
+        const musicIcon = document.getElementById('musicIcon');
+        const volumeSlider = document.getElementById('volumeSlider');
+        let isPlaying = false;
+
+        function toggleMusic() {
+            if (isPlaying) {
+                bgMusic.pause();
+                musicIcon.classList.remove('fa-volume-up');
+                musicIcon.classList.add('fa-volume-mute');
+            } else {
+                bgMusic.play().catch(e => console.log("Audio play deferred until user interaction"));
+                musicIcon.classList.remove('fa-volume-mute');
+                musicIcon.classList.add('fa-volume-up');
+            }
+            isPlaying = !isPlaying;
+        }
+
+        volumeSlider.addEventListener('input', (e) => {
+            bgMusic.volume = e.target.value;
+            if (bgMusic.volume === 0) {
+                musicIcon.classList.remove('fa-volume-up');
+                musicIcon.classList.add('fa-volume-mute');
+            } else if (isPlaying) {
+                musicIcon.classList.remove('fa-volume-mute');
+                musicIcon.classList.add('fa-volume-up');
+            }
+        });
+
+        // FULLSCREEN LOGIC
+        const fsIcon = document.getElementById('fsIcon');
+        
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error attempting to enable full-screen mode: ${err.message}`);
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            if (document.fullscreenElement) {
+                fsIcon.classList.remove('fa-expand');
+                fsIcon.classList.add('fa-compress');
+            } else {
+                fsIcon.classList.remove('fa-compress');
+                fsIcon.classList.add('fa-expand');
+            }
+        });
+
+        // FULLSCREEN SCALING
+        function handleResize() {
+            const container = document.getElementById('container');
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            const targetWidth = 1650;
+            const targetHeight = 930;
+            const scale = Math.min(windowWidth / targetWidth, windowHeight / targetHeight);
+            container.style.transform = `scale(${scale})`;
+        }
+        window.addEventListener('resize', handleResize);
+        handleResize();
+
+        // NAVIGATION
+        function navigateTo(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('show-screen'));
+            setTimeout(() => {
+                const target = document.getElementById(screenId);
+                if(target) target.classList.add('show-screen');
+            }, 100);
+        }
+
+        // IFRAME LOGIC
+        function openIframe(url) {
+            const overlay = document.getElementById('iframeOverlay');
+            const iframe = document.getElementById('contentIframe');
+            iframe.src = url;
+            overlay.classList.add('active');
+        }
+
+        function closeIframe() {
+            const overlay = document.getElementById('iframeOverlay');
+            const iframe = document.getElementById('contentIframe');
+            overlay.classList.remove('active');
+            setTimeout(() => {
+                iframe.src = "";
+            }, 500);
+        }
+
+        // INITIAL LOADING
+        window.addEventListener('load', () => {
+            const loaderWrapper = document.getElementById('loaderWrapper');
+            const progressBar = document.getElementById('progressBar');
+            const splash = document.getElementById('splashScreen');
+
+            bgMusic.volume = volumeSlider.value;
+
+            setTimeout(() => {
+                loaderWrapper.style.opacity = '1';
+                progressBar.style.width = '100%';
+            }, 400);
+
+            setTimeout(() => {
+                loaderWrapper.style.opacity = '0';
+                setTimeout(() => {
+                    splash.style.opacity = '0';
+                    splash.style.pointerEvents = 'none';
+                    document.getElementById('mainMenu').classList.add('show-screen');
+                    setTimeout(() => { splash.style.display = 'none'; }, 1000);
+                }, 600);
+            }, 3200);
+        });
+    </script>
+</body>
+</html>
